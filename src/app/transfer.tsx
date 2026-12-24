@@ -1,22 +1,16 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, TextInput, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/app-button';
+import { Cell, Row, Section } from '@/components/grouped-list';
+import { Icon } from '@/components/icon';
+import { Screen } from '@/components/screen';
+import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MinTouch, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatBytes } from '@/lib/format';
 import {
@@ -30,10 +24,14 @@ import { LAN_PORT } from '@/lib/lan-server';
 import { useSharing } from '@/lib/sharing-context';
 import type { RemoteTrack } from '@/lib/types';
 
+const MODES = [
+  { value: 'host', label: 'Host' },
+  { value: 'join', label: 'Join' },
+] as const;
+
 type Mode = 'host' | 'join';
 
 export default function TransferScreen() {
-  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const [mode, setMode] = useState<Mode>('host');
   const sharing = useSharing();
@@ -126,217 +124,250 @@ export default function TransferScreen() {
     setScanning(true);
   };
 
-  return (
-    <ThemedView style={styles.container}>
-      <ScrollView
-        contentContainerStyle={{
-          paddingTop: insets.top + Spacing.three,
-          paddingBottom: insets.bottom + BottomTabInset + Spacing.four,
-          paddingHorizontal: Spacing.three,
-          maxWidth: MaxContentWidth,
-          width: '100%',
-          alignSelf: 'center',
-          gap: Spacing.three,
-        }}>
-        <ThemedText type="subtitle">Transfer</ThemedText>
-        <View style={styles.modeRow}>
-          <AppButton
-            label="Host"
-            variant={mode === 'host' ? 'primary' : 'secondary'}
-            onPress={() => setMode('host')}
-          />
-          <AppButton
-            label="Join"
-            variant={mode === 'join' ? 'primary' : 'secondary'}
-            onPress={() => setMode('join')}
-          />
-        </View>
+  const message = status || sharing.error;
 
-        {mode === 'host' ? (
-          <ThemedView type="backgroundElement" style={styles.card}>
-            <ThemedText type="smallBold">Share this phone</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              Starts a local HTTP server. On a computer, open the URL in a browser to upload or
-              download MP3s. On another phone, use Join with this URL or QR.
-            </ThemedText>
-            {hosting ? (
-              <>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {sharing.phase === 'on'
-                    ? '分享中 — keeps running on other tabs. Stop it with the Stop button here or in the top pill.'
-                    : sharing.phase === 'sleeping'
-                      ? '休眠中 — finishing transfers before iOS pauses the app.'
-                      : '已暂停 — resumes automatically (same PIN) now that the app is open.'}
-                </ThemedText>
-                <ThemedText type="small">
-                  URL: {shareUrl || `http://${ip}:${LAN_PORT}`}
-                </ThemedText>
-                <ThemedText type="small">PIN: {pin}</ThemedText>
+  return (
+    <Screen title="Transfer">
+      <SegmentedControl options={MODES} value={mode} onChange={setMode} />
+
+      {message || busy ? (
+        <View style={styles.status} accessibilityLiveRegion="polite">
+          {busy ? <ActivityIndicator color={theme.accent} /> : null}
+          <ThemedText type="subhead" style={styles.flex}>
+            {message || 'Working…'}
+          </ThemedText>
+        </View>
+      ) : null}
+
+      {mode === 'host' ? (
+        hosting ? (
+          <>
+            <Section
+              header="Share This Phone"
+              footer={
+                sharing.phase === 'on'
+                  ? '分享中 — Open the link or scan the code on the other device. Sharing keeps running on other tabs.'
+                  : sharing.phase === 'sleeping'
+                    ? '休眠中 — Finishing transfers before iOS pauses the app.'
+                    : '已暂停 — Resumes automatically with the same PIN now that the app is open.'
+              }>
+              <Cell>
                 {shareUrl ? (
-                  <View style={styles.qrWrap}>
-                    <QRCode value={shareUrl} size={180} />
+                  <View style={styles.qrWrap} accessible accessibilityRole="image" accessibilityLabel="QR code for the share link">
+                    <QRCode value={shareUrl} size={184} />
                   </View>
                 ) : null}
-                <AppButton label="Copy URL" variant="secondary" onPress={() => void copyUrl()} />
-                <ThemedText type="smallBold">Connected devices</ThemedText>
-                {connected.length === 0 ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    No computers connected yet
+                <View style={styles.pin} accessible accessibilityLabel={`PIN ${pin.split('').join(' ')}`}>
+                  <ThemedText type="footnote" themeColor="textSecondary">
+                    PIN
                   </ThemedText>
-                ) : (
-                  connected.map((client) => (
-                    <View key={client.id} style={styles.remoteRow}>
-                      <View style={styles.flex}>
-                        <ThemedText type="small">{client.name || client.ip}</ThemedText>
-                        <ThemedText type="small" themeColor="textSecondary">
-                          {client.paired ? `Paired · ${client.ip}` : `Browser · ${client.ip}`}
-                        </ThemedText>
-                      </View>
-                      <AppButton
-                        label="Disconnect"
-                        variant="danger"
-                        onPress={() => sharing.disconnect(client.id)}
-                      />
-                    </View>
-                  ))
-                )}
-                <AppButton label="Stop sharing" variant="danger" onPress={stopHost} />
-              </>
-            ) : (
-              <AppButton
-                label={sharing.phase === 'starting' ? 'Starting…' : 'Start sharing'}
-                onPress={startHost}
-              />
-            )}
-          </ThemedView>
-        ) : (
-          <ThemedView type="backgroundElement" style={styles.card}>
-            <ThemedText type="smallBold">Join another device</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              Type the host IP (and port if needed) plus PIN, or scan the QR from the other phone.
-            </ThemedText>
-            <TextInput
-              value={joinHost}
-              onChangeText={setJoinHost}
-              placeholder="192.168.1.20:8765"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={[styles.input, { color: theme.text, borderColor: theme.backgroundSelected }]}
-            />
-            <TextInput
-              value={joinPin}
-              onChangeText={setJoinPin}
-              placeholder="PIN"
-              placeholderTextColor={theme.textSecondary}
-              keyboardType="number-pad"
-              style={[styles.input, { color: theme.text, borderColor: theme.backgroundSelected }]}
-            />
-            <View style={styles.modeRow}>
-              <AppButton label="Connect" onPress={() => void connect()} />
-              <AppButton label="Scan QR" variant="secondary" onPress={() => void openScanner()} />
-            </View>
-            {scanning ? (
-              <View style={styles.scanner}>
-                <CameraView
-                  style={StyleSheet.absoluteFill}
-                  barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                  onBarcodeScanned={({ data }) => onScan(data)}
-                />
-                <Pressable style={styles.scanClose} onPress={() => setScanning(false)}>
-                  <ThemedText type="smallBold">Close camera</ThemedText>
-                </Pressable>
-              </View>
-            ) : null}
-            {remoteTracks.map((track) => (
-              <View key={track.filename} style={styles.remoteRow}>
-                <View style={styles.flex}>
-                  <ThemedText type="small">{track.title}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {formatBytes(track.size)}
+                  <ThemedText type="largeTitle" style={styles.pinDigits}>
+                    {pin}
                   </ThemedText>
                 </View>
-                <AppButton label="Save" variant="secondary" onPress={() => void download(track)} />
-              </View>
-            ))}
-            {remoteTracks.length > 1 ? (
-              <AppButton label="Save all" onPress={() => void downloadAll()} />
-            ) : null}
-          </ThemedView>
-        )}
+              </Cell>
+              <Row
+                tone="action"
+                title="Copy Link"
+                subtitle={shareUrl || `http://${ip}:${LAN_PORT}`}
+                trailing={<Icon name="copy" size={20} themeColor="accent" />}
+                onPress={() => void copyUrl()}
+              />
+            </Section>
 
-        <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText type="smallBold">Same Wi-Fi only</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Both devices must be on the same network (guest Wi-Fi with client isolation will fail).
-            Sharing keeps running on every tab. With the phone locked it stays on while music is playing
-            (or with Settings → 锁屏保持连接 on). Otherwise it finishes running transfers, pauses, and
-            restarts with the same PIN when you open the app — a paired dashboard reconnects by itself.
-            Large files can take a while.
-          </ThemedText>
-          {status || sharing.error ? (
-            <ThemedText type="small" style={styles.status}>
-              {status || sharing.error}
-            </ThemedText>
+            <Section header="Connected Devices">
+              {connected.length === 0 ? (
+                <Row title="No devices connected yet" />
+              ) : (
+                connected.map((client) => (
+                  <Row
+                    key={client.id}
+                    leading={<Icon name="computer" themeColor="textSecondary" />}
+                    title={client.name || client.ip}
+                    subtitle={client.paired ? `Paired · ${client.ip}` : `Browser · ${client.ip}`}
+                    trailing={
+                      <AppButton
+                        label="Disconnect"
+                        accessibilityLabel={`Disconnect ${client.name || client.ip}`}
+                        variant="plain"
+                        destructive
+                        onPress={() => sharing.disconnect(client.id)}
+                      />
+                    }
+                  />
+                ))
+              )}
+            </Section>
+
+            <AppButton label="Stop Sharing" variant="secondary" destructive onPress={stopHost} />
+          </>
+        ) : (
+          <Section header="Share This Phone">
+            <Cell>
+              <ThemedText themeColor="textSecondary">
+                Open a link on a computer to add or download music, photos, and files. On another phone, choose Join.
+              </ThemedText>
+              <AppButton
+                label={sharing.phase === 'starting' ? 'Starting…' : 'Start Sharing'}
+                icon="share"
+                busy={sharing.phase === 'starting'}
+                onPress={startHost}
+              />
+            </Cell>
+          </Section>
+        )
+      ) : (
+        <>
+          <Section
+            header="Join Another Phone"
+            footer="Scan the code on the other phone, or type the address and PIN it shows.">
+            <View style={styles.field}>
+              <ThemedText style={styles.fieldLabel}>Address</ThemedText>
+              <TextInput
+                accessibilityLabel="Address"
+                value={joinHost}
+                onChangeText={setJoinHost}
+                placeholder="192.168.1.20:8765"
+                placeholderTextColor={theme.textSecondary}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="numbers-and-punctuation"
+                style={[styles.input, { color: theme.text }]}
+              />
+            </View>
+            <View style={styles.field}>
+              <ThemedText style={styles.fieldLabel}>PIN</ThemedText>
+              <TextInput
+                accessibilityLabel="PIN"
+                value={joinPin}
+                onChangeText={setJoinPin}
+                placeholder="4 digits"
+                placeholderTextColor={theme.textSecondary}
+                keyboardType="number-pad"
+                style={[styles.input, { color: theme.text }]}
+              />
+            </View>
+          </Section>
+          <View style={styles.buttons}>
+            <AppButton
+              label="Scan Code"
+              icon="scan"
+              variant="secondary"
+              grow
+              onPress={() => void openScanner()}
+            />
+            <AppButton label="Connect" grow disabled={busy || !joinHost.trim()} onPress={() => void connect()} />
+          </View>
+          {scanning ? (
+            <View style={styles.scanner}>
+              <CameraView
+                style={StyleSheet.absoluteFill}
+                barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                onBarcodeScanned={({ data }) => onScan(data)}
+              />
+              <View style={styles.scanClose}>
+                <AppButton label="Close Camera" onPress={() => setScanning(false)} />
+              </View>
+            </View>
           ) : null}
-          {busy ? <ActivityIndicator color="#3c87f7" /> : null}
-        </ThemedView>
-      </ScrollView>
-    </ThemedView>
+          {remoteTracks.length > 0 ? (
+            <Section header="Tracks on That Phone">
+              {remoteTracks.map((track) => (
+                <Row
+                  key={track.filename}
+                  title={track.title}
+                  subtitle={formatBytes(track.size)}
+                  trailing={
+                    <AppButton
+                      label="Save"
+                      accessibilityLabel={`Save ${track.title}`}
+                      variant="plain"
+                      disabled={busy}
+                      onPress={() => void download(track)}
+                    />
+                  }
+                />
+              ))}
+            </Section>
+          ) : null}
+          {remoteTracks.length > 1 ? (
+            <AppButton label="Save All" disabled={busy} onPress={() => void downloadAll()} />
+          ) : null}
+        </>
+      )}
+
+      <Section header="Same Wi-Fi Only">
+        <Cell>
+          <ThemedText type="subhead" themeColor="textSecondary">
+            Both devices need the same network. Guest Wi-Fi often blocks devices from seeing each other.
+          </ThemedText>
+          <ThemedText type="subhead" themeColor="textSecondary">
+            With the phone locked, sharing stays on while music plays, or when 锁屏保持连接 is on in Settings.
+            Otherwise it finishes running transfers, pauses, and restarts with the same PIN when you open the
+            app. Paired computers reconnect by themselves.
+          </ThemedText>
+        </Cell>
+      </Section>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  modeRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  card: {
-    gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  qrWrap: {
-    alignSelf: 'center',
-    backgroundColor: '#ffffff',
-    padding: Spacing.two,
-    borderRadius: Spacing.two,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.two,
-    fontSize: 16,
-  },
-  scanner: {
-    height: 240,
-    borderRadius: Spacing.two,
-    overflow: 'hidden',
-  },
-  scanClose: {
-    position: 'absolute',
-    bottom: Spacing.two,
-    alignSelf: 'center',
-    left: Spacing.two,
-    right: Spacing.two,
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    padding: Spacing.two,
-    borderRadius: Spacing.two,
-  },
-  remoteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
   flex: {
     flex: 1,
   },
   status: {
-    marginTop: Spacing.one,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+  },
+  qrWrap: {
+    alignSelf: 'center',
+    // Scanners need dark on light in both appearances.
+    backgroundColor: '#ffffff',
+    padding: Spacing.three,
+    borderRadius: Radius.medium,
+  },
+  pin: {
+    alignItems: 'center',
+  },
+  pinDigits: {
+    letterSpacing: 6,
+    // Balances the space after the last digit.
+    paddingLeft: 6,
+    fontVariant: ['tabular-nums'],
+  },
+  field: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
+  },
+  fieldLabel: {
+    minWidth: 72,
+  },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: MinTouch,
+    fontSize: 17,
+  },
+  buttons: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  scanner: {
+    height: 280,
+    borderRadius: Radius.large,
+    overflow: 'hidden',
+    backgroundColor: '#000000',
+  },
+  scanClose: {
+    position: 'absolute',
+    bottom: Spacing.three,
+    left: Spacing.three,
+    right: Spacing.three,
   },
 });

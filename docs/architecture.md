@@ -56,7 +56,7 @@ flowchart LR
 ```
 
 - Playback state: `src/lib/player-context.tsx` (`MusicProvider` in `src/app/_layout.tsx`). Incoming LAN MP3 uploads notify the player via `subscribeIncomingUploads`.
-- Host HTML/JS is a template string in `src/lib/host-page.ts` (plus PIN error / waiting pages).
+- Host HTML/JS is a template string in `src/lib/host-page.ts` (plus PIN error / waiting pages). Its CSS is in `src/lib/host-page-style.ts`, with the same color roles and values as the app (`src/constants/theme.ts`): change both together.
 - Access: PIN on the URL; new clients wait until the phone **Accept**s. Every data endpoint needs the access token (PIN alone is not enough, since SDD 001). Clients that send `X-Pair: 1` (Knowledge Dashboard) are remembered in `Documents/.lan-pairing.json` and reconnect without PIN or Accept. **Disconnect** on the phone forgets the pairing. The PIN changes per manual start unless Settings → Fixed PIN is on.
 - The HTTP server lives in the JS process, owned by `SharingProvider` (`src/lib/sharing-context.tsx`), so it keeps running on every tab. Locked with music playing (or 锁屏保持连接 on) it keeps serving. Otherwise it drains, pauses, and restarts with the same PIN when the app is opened (see SDD 001).
 

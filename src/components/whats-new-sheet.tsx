@@ -31,19 +31,19 @@ export function WhatsNewSheet() {
   };
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
-      <ThemedView style={styles.sheet}>
-        <ThemedText type="subtitle">本次更新 · What&apos;s new</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
+      <ThemedView type="surface" style={styles.sheet}>
+        <ThemedText type="title2" accessibilityRole="header">本次更新 · What&apos;s new</ThemedText>
+        <ThemedText type="footnote" themeColor="textSecondary">
           v{entry.version} ({entry.build}) · {entry.date}
         </ThemedText>
         <ScrollView contentContainerStyle={styles.body}>
           <ChangelogEntryView entry={entry} showHeader={false} />
         </ScrollView>
         <View style={styles.footer}>
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText type="footnote" themeColor="textSecondary">
             以后可以在 设置 → 关于 · 版本 → 更新说明 再看 · See Settings → About for all versions
           </ThemedText>
-          <AppButton label="知道了 · Got it" onPress={close} />
+          <AppButton label="知道了 · Continue" onPress={close} />
         </View>
       </ThemedView>
     </Modal>

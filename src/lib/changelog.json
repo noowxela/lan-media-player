@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.1.0",
+    "build": "4",
+    "date": "2026-12-25",
+    "features": [
+      "每首歌自动生成封面: 颜色和声波由歌名决定, 曲库和正在播放一致 · Every song gets its own cover, drawn from its name",
+      "曲库向左滑可以删除; 长按或点 Select 多选 · Swipe left on a song to delete it",
+      "电脑网页跟随系统浅色 / 深色, 手机浏览器也能用 · The computer page follows light and dark mode and fits phone browsers"
+    ],
+    "fixes": [
+      "浅色模式下次要按钮的白字看不清 · Unreadable white labels on gray buttons in light mode",
+      "拖动播放进度条时滑块会跳回 · The playback slider jumped while dragging",
+      "电脑网页 (HTTP) 上 \"复制链接\" 复制不了 · Copy Link did not copy on the computer page",
+      "电脑网页的 \"关于\" 一直显示 1.0.0 · The computer page always showed version 1.0.0"
+    ],
+    "improvements": [
+      "按 Apple 设计规范重做曲库、正在播放、传输、设置、桌面小组件和电脑网页 · Library, Now Playing, Transfer, Settings, the widget and the computer page redesigned after Apple's guidelines",
+      "按钮至少 44pt, 图标按钮有 VoiceOver 标签 · 44 pt touch targets and VoiceOver labels on icon buttons",
+      "共享横幅不再挡住标题 · The sharing banner no longer covers page titles"
+    ]
+  },
+  {
     "version": "1.0.2",
     "build": "3",
     "date": "2026-10-26",

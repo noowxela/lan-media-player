@@ -2,7 +2,7 @@
   "expo": {
     "name": "Music Player",
     "slug": "musicPlayer",
-    "version": "1.0.2",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "musicplayer",
@@ -10,7 +10,7 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.alexwoon.musicplayer",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "This app uses the local network to send and receive MP3 files on the same Wi-Fi.",
         "NSBonjourServices": [
@@ -29,7 +29,7 @@
     },
     "android": {
       "package": "com.alexwoon.musicplayer",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#111114",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

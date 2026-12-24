@@ -9,19 +9,24 @@ export function ChangelogEntryView({ entry, showHeader = true }: { entry: Change
   return (
     <View style={styles.entry}>
       {showHeader ? (
-        <ThemedText type="smallBold">
+        <ThemedText type="headline">
           v{entry.version} ({entry.build}) · {entry.date}
         </ThemedText>
       ) : null}
       {CHANGELOG_SECTIONS.filter((s) => entry[s.key].length).map((s) => (
         <View key={s.key} style={styles.section}>
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText type="footnote" themeColor="textSecondary" accessibilityRole="header">
             {s.label}
           </ThemedText>
           {entry[s.key].map((line) => (
-            <ThemedText key={line} type="small">
-              • {line}
-            </ThemedText>
+            <View key={line} style={styles.line}>
+              <ThemedText type="subhead" themeColor="textSecondary">
+                •
+              </ThemedText>
+              <ThemedText type="subhead" style={styles.lineText}>
+                {line}
+              </ThemedText>
+            </View>
           ))}
         </View>
       ))}
@@ -30,6 +35,8 @@ export function ChangelogEntryView({ entry, showHeader = true }: { entry: Change
 }
 
 const styles = StyleSheet.create({
-  entry: { gap: Spacing.one },
-  section: { gap: Spacing.half },
+  entry: { gap: Spacing.three },
+  section: { gap: Spacing.two },
+  line: { flexDirection: 'row', gap: Spacing.two },
+  lineText: { flex: 1 },
 });
