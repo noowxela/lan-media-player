@@ -1,4 +1,6 @@
+import { getAppInfo } from '@/lib/app-info';
 import { faviconMark } from '@/lib/favicon';
+import { HOST_PAGE_CSS, STATUS_PAGE_CSS } from '@/lib/host-page-style';
 
 function statusPageHtml(title: string, copy: string, extra = ''): string {
   return `<!DOCTYPE html>
@@ -8,46 +10,7 @@ function statusPageHtml(title: string, copy: string, extra = ''): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${title}</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-  <style>
-    html, body { height: 100%; margin: 0; }
-    body {
-      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-      background: #2c2e33;
-      color: #f3f4f6;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 32px;
-    }
-    h1 { font-size: 22px; font-weight: 700; margin: 0 0 12px; }
-    p { margin: 0; color: #a7abb3; font-size: 15px; line-height: 1.5; }
-    .card { max-width: 460px; }
-    .logo { margin: 0 auto 18px; width: 56px; height: 56px; }
-    form { margin-top: 22px; display: flex; gap: 8px; justify-content: center; }
-    input {
-      width: 140px;
-      border: 0;
-      border-radius: 10px;
-      background: #3c3e45;
-      color: #f3f4f6;
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: 0.28em;
-      text-align: center;
-      padding: 12px 10px;
-      outline: none;
-    }
-    button {
-      border: 0;
-      border-radius: 10px;
-      background: #f08a24;
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      padding: 12px 16px;
-      cursor: pointer;
-    }
+  <style>${STATUS_PAGE_CSS}
   </style>
 </head>
 <body>
@@ -65,8 +28,8 @@ export function pinErrorPageHtml(providedPin = ''): string {
   const safePin = providedPin.replace(/\D/g, '').slice(0, 8);
   const missing = !safePin;
   const extra = `<form id="pin-form">
-      <input id="pin-input" name="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="8" value="${safePin}" />
-      <button type="submit">Connect</button>
+      <input id="pin-input" name="pin" aria-label="PIN" inputmode="numeric" autocomplete="one-time-code" maxlength="8" value="${safePin}" />
+      <button class="button primary" type="submit">Connect</button>
     </form>
     <script>
       var form = document.getElementById('pin-form');
@@ -93,36 +56,10 @@ export function pinErrorPageHtml(providedPin = ''): string {
 }
 
 export function waitingPageHtml(pin: string, requestId: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Waiting for permission</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-  <style>
-    html, body { height: 100%; margin: 0; }
-    body {
-      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-      background: #2c2e33;
-      color: #f3f4f6;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 32px;
-    }
-    h1 { font-size: 22px; font-weight: 700; margin: 0 0 12px; }
-    p { margin: 0; color: #a7abb3; font-size: 15px; line-height: 1.5; }
-    .card { max-width: 460px; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1 id="title">Please tap Accept on your phone</h1>
-    <p id="copy">If the permission window doesn't appear immediately, keep the Music Player app open and wait a moment.</p>
-  </div>
-  <script>
+  return statusPageHtml(
+    'Tap Accept on your phone',
+    'If the request does not appear right away, keep Music Player open on the phone and wait a moment.',
+    `<script>
     const pin = ${JSON.stringify(pin)};
     const requestId = ${JSON.stringify(requestId)};
     var stopped = false;
@@ -167,9 +104,8 @@ export function waitingPageHtml(pin: string, requestId: string): string {
       setTimeout(poll, 800);
     }
     poll();
-  </script>
-</body>
-</html>`;
+  </script>`,
+  );
 }
 
 export function hostPageHtml(pin: string, access = ''): string {
@@ -182,749 +118,168 @@ export function hostPageHtml(pin: string, access = ''): string {
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
   <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=2" />
   <link rel="apple-touch-icon" href="/favicon.png?v=2" />
-  <style>
-    :root {
-      --bg: #2c2e33;
-      --bg-2: #24262b;
-      --sidebar: #1d1f23;
-      --bar: #32343a;
-      --row: #35373d;
-      --row-alt: #3c3e45;
-      --line: #4a4d55;
-      --text: #f3f4f6;
-      --muted: #a7abb3;
-      --orange: #f08a24;
-      --green: #86c445;
-      --btn: #ececec;
-    }
-    * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
-    body {
-      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      overflow: hidden;
-    }
-    .app { display: flex; height: 100%; }
-    .sidebar {
-      width: 58px;
-      background: var(--sidebar);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 14px 0;
-      gap: 8px;
-      flex-shrink: 0;
-      position: relative;
-      z-index: 50;
-      overflow: visible;
-    }
-    .nav {
-      width: 40px;
-      height: 40px;
-      border: 0;
-      border-radius: 10px;
-      background: transparent;
-      color: #8d9198;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      position: relative;
-    }
-    .nav.active { background: var(--green); color: #143206; }
-    .nav-label {
-      position: absolute;
-      left: calc(100% + 9px);
-      top: 0;
-      height: 40px;
-      padding: 0 16px;
-      background: var(--sidebar);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      display: flex;
-      align-items: center;
-      pointer-events: none;
-      opacity: 0;
-      transform: translateX(-12px);
-      transition: opacity 0.18s ease, transform 0.18s ease;
-    }
-    .nav:hover .nav-label,
-    .nav:focus-visible .nav-label,
-    .app-logo:hover .nav-label,
-    .app-logo:focus-visible .nav-label {
-      opacity: 1;
-      transform: translateX(0);
-    }
-    .app-logo {
-      width: 40px;
-      height: 40px;
-      border: 0;
-      border-radius: 10px;
-      background: transparent;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      position: relative;
-      margin-bottom: 8px;
-      padding: 0;
-      overflow: visible;
-    }
-    .app-logo svg {
-      width: 40px;
-      height: 40px;
-      display: block;
-      border-radius: 10px;
-    }
-    .modal-logo {
-      width: 96px;
-      height: 96px;
-      margin: 8px auto 18px;
-    }
-    .modal-logo svg { width: 96px; height: 96px; display: block; }
-    .gone {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: var(--bg);
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-    }
-    .gone.open { display: flex; }
-    .gone-card { max-width: 420px; }
-    .gone h2 { margin: 0 0 10px; font-size: 26px; }
-    .gone p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.45);
-      z-index: 200;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .quit-box {
-      background: #fff;
-      color: #222;
-      width: min(420px, 100%);
-      border-radius: 6px;
-      padding: 18px 20px 16px;
-      position: relative;
-      text-align: left;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.28);
-    }
-    .quit-box h2 { margin: 0 0 14px; font-size: 20px; font-weight: 700; }
-    .quit-box p { margin: 0 0 28px; color: #555; font-size: 14px; }
-    .quit-actions { display: flex; justify-content: flex-end; gap: 10px; }
-    .quit-cancel, .quit-confirm {
-      border: 0;
-      border-radius: 4px;
-      padding: 8px 16px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .quit-cancel { background: #e6e6e6; color: #333; }
-    .quit-confirm { background: #e85d4c; color: #fff; font-weight: 600; }
-    .modal {
-      background: #fff;
-      color: #222;
-      width: min(420px, 100%);
-      border-radius: 8px;
-      padding: 36px 28px 32px;
-      position: relative;
-      text-align: center;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.28);
-    }
-    .modal-close {
-      position: absolute;
-      top: 8px;
-      right: 12px;
-      border: 0;
-      background: none;
-      font-size: 26px;
-      line-height: 1;
-      cursor: pointer;
-      color: #999;
-    }
-    .modal h2 { margin: 0 0 10px; font-size: 22px; font-weight: 700; }
-    .modal p { margin: 0; color: #8a8a8a; font-size: 13px; line-height: 1.5; }
-    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
-    body[data-view="home"] .music-bar,
-    body[data-view="home"] .music-content,
-    body[data-view="home"] .player { display: none; }
-    body[data-view="music"] .home-bar,
-    body[data-view="music"] .home-content,
-    body[data-view="photos"] .home-bar,
-    body[data-view="photos"] .home-content,
-    body[data-view="videos"] .home-bar,
-    body[data-view="videos"] .home-content,
-    body[data-view="documents"] .home-bar,
-    body[data-view="documents"] .home-content { display: none; }
-    body[data-view="photos"] .music-bar,
-    body[data-view="photos"] .music-content,
-    body[data-view="photos"] .player,
-    body[data-view="videos"] .music-bar,
-    body[data-view="videos"] .music-content,
-    body[data-view="videos"] .player,
-    body[data-view="documents"] .music-bar,
-    body[data-view="documents"] .music-content,
-    body[data-view="documents"] .player { display: none; }
-    body:not([data-view="home"]) .home-content { display: none; }
-    .home-content {
-      flex: 1;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 72px;
-      padding: 32px 48px 64px;
-      overflow: auto;
-    }
-    .phone {
-      width: 230px;
-      height: 460px;
-      background: #111;
-      border-radius: 38px;
-      padding: 14px;
-      box-shadow: 0 24px 50px rgba(0,0,0,0.18);
-      flex-shrink: 0;
-    }
-    .phone-screen {
-      height: 100%;
-      border-radius: 28px;
-      background: #3b82f6;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      text-align: center;
-      cursor: pointer;
-      border: 2px dashed transparent;
-    }
-    .phone-screen.drag {
-      background: #2563eb;
-      border-color: #fff;
-    }
-    .phone-file {
-      width: 54px;
-      height: 66px;
-      background: #fff;
-      border-radius: 6px;
-      position: relative;
-      box-shadow: 4px 6px 0 rgba(0,0,0,0.12);
-    }
-    .phone-file:after {
-      content: '';
-      position: absolute;
-      right: -2px;
-      top: -2px;
-      border: 10px solid transparent;
-      border-top-color: #93c5fd;
-      border-right-color: #93c5fd;
-    }
-    .phone-cursor {
-      width: 18px;
-      height: 18px;
-      border-left: 10px solid #fff;
-      border-top: 6px solid transparent;
-      border-bottom: 12px solid transparent;
-      transform: rotate(-20deg);
-      margin-top: -8px;
-      margin-left: 28px;
-    }
-    .phone-copy { font-size: 14px; font-weight: 600; max-width: 140px; line-height: 1.35; }
-    .home-info { min-width: 340px; }
-    .home-info h1 { margin: 0; font-size: 34px; font-weight: 700; }
-    .home-os { margin: 6px 0 28px; color: var(--muted); font-size: 16px; }
-    .cats {
-      display: grid;
-      grid-template-columns: 88px 88px;
-      gap: 22px 36px;
-    }
-    .cat {
-      background: none;
-      border: 0;
-      padding: 0;
-      cursor: pointer;
-      text-align: center;
-      color: inherit;
-    }
-    .cat-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      margin: 0 auto 8px;
-      display: grid;
-      place-items: center;
-      color: #fff;
-    }
-    .cat-photos { background: #e74c4c; }
-    .cat-videos { background: #3498db; }
-    .cat-music { background: #f1c40f; color: #333; }
-    .cat-documents { background: #27ae60; }
-    .cat-count { font-size: 20px; font-weight: 600; }
-    .storage {
-      margin-top: 36px;
-      height: 38px;
-      width: 420px;
-      max-width: 100%;
-      background: #4a4038;
-      border-radius: 6px;
-      overflow: hidden;
-      position: relative;
-    }
-    .storage-fill {
-      height: 100%;
-      width: 0;
-      background: var(--orange);
-      transition: width 0.4s ease;
-    }
-    .storage-label {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: #fff;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
-    }
-    .placeholder {
-      flex: 1;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      color: var(--muted);
-      background: var(--bg);
-      font-size: 16px;
-    }
-    .documents-bar { display: none !important; }
-    .documents-content { display: none; }
-    body[data-view="documents"] .documents-bar { display: flex !important; }
-    body[data-view="documents"] .documents-content { display: block; }
-    .photos-bar { display: none !important; }
-    .photos-content { display: none; flex: 1; min-height: 0; background: var(--bg-2); color: var(--text); }
-    body[data-view="photos"] .photos-bar,
-    body[data-view="videos"] .photos-bar { display: flex !important; }
-    body[data-view="photos"] .photos-content,
-    body[data-view="videos"] .photos-content { display: flex; }
-    .photos-content.camera-mode .album-list { display: none; }
-    .seg {
-      display: flex;
-      background: #3d4048;
-      border-radius: 8px;
-      overflow: hidden;
-    }
-    .seg button {
-      border: 0;
-      background: transparent;
-      color: #b0b4ba;
-      padding: 7px 16px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .seg button.on { background: #25272c; color: #fff; }
-    .album-list {
-      width: 230px;
-      border-right: 1px solid var(--line);
-      overflow: auto;
-      flex-shrink: 0;
-      background: var(--bg);
-    }
-    .album-item {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      padding: 10px 12px;
-      cursor: pointer;
-      border: 0;
-      width: 100%;
-      background: transparent;
-      text-align: left;
-      color: inherit;
-    }
-    .album-item:hover { background: var(--row); }
-    .album-item.on { background: var(--row-alt); }
-    .album-cover {
-      width: 44px;
-      height: 44px;
-      object-fit: cover;
-      border-radius: 4px;
-      background: var(--row);
-      flex-shrink: 0;
-    }
-    .album-meta { min-width: 0; }
-    .album-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .album-count { font-size: 12px; color: var(--muted); }
-    .photo-grid-wrap { flex: 1; min-width: 0; overflow: auto; }
-    .date-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--bar);
-      padding: 8px 14px;
-      font-size: 13px;
-      color: var(--muted);
-      position: sticky;
-      top: 0;
-      z-index: 2;
-    }
-    .thumbs {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
-      gap: 8px;
-      padding: 10px 14px;
-    }
-    .thumb {
-      position: relative;
-      aspect-ratio: 1;
-      background: var(--row);
-      cursor: pointer;
-      overflow: hidden;
-    }
-    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .thumb input { position: absolute; top: 6px; left: 6px; z-index: 1; }
-    .thumb-play {
-      position: absolute;
-      right: 6px;
-      bottom: 6px;
-      background: rgba(0,0,0,0.55);
-      color: #fff;
-      font-size: 11px;
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-    .photos-empty { padding: 48px 20px; color: var(--muted); text-align: center; }
-    .lightbox {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.82);
-      z-index: 100;
-      align-items: center;
-      justify-content: center;
-    }
-    .lightbox.open { display: flex; }
-    .lightbox img, .lightbox video { max-width: 92vw; max-height: 88vh; }
-    .lightbox video { display: none; background: #000; }
-    .lightbox.video-mode img { display: none; }
-    .lightbox.video-mode video { display: block; }
-    .lightbox-close {
-      position: absolute;
-      top: 12px;
-      right: 16px;
-      border: 0;
-      background: none;
-      color: #fff;
-      font-size: 32px;
-      cursor: pointer;
-    }
-    .toolbar {
-      height: 58px;
-      background: var(--bar);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 0 14px;
-      border-bottom: 1px solid #1b1d21;
-      flex-shrink: 0;
-    }
-    .upload {
-      background: var(--orange);
-      color: #fff;
-      border: 0;
-      border-radius: 8px;
-      padding: 9px 16px;
-      font-size: 14px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-    .upload:disabled { opacity: 0.55; cursor: not-allowed; }
-    .icon-btn {
-      width: 36px;
-      height: 36px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: #c5c8ce;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-    }
-    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .icon-btn:not(:disabled):hover { background: #3d4048; }
-    .spacer { flex: 1; }
-    .pill {
-      background: #3d4048;
-      color: var(--muted);
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 12px;
-    }
-    .content { flex: 1; overflow: auto; background: var(--bg-2); }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 11px 12px; text-align: left; white-space: nowrap; }
-    th {
-      position: sticky;
-      top: 0;
-      background: #2f3238;
-      color: var(--muted);
-      font-weight: 600;
-      border-bottom: 1px solid var(--line);
-      z-index: 1;
-    }
-    td { border-bottom: 1px solid #2a2c31; }
-    tbody tr { background: var(--row); cursor: pointer; }
-    tbody tr:nth-child(even) { background: var(--row-alt); }
-    tbody tr:hover { background: #454851; }
-    tbody tr.playing td.name { color: var(--green); font-weight: 700; }
-    .check { width: 42px; }
-    .name { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; }
-    .empty { padding: 48px 20px; color: var(--muted); text-align: center; }
-    .player {
-      height: 76px;
-      background: var(--bar);
-      border-top: 1px solid #1b1d21;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 0 16px;
-      flex-shrink: 0;
-    }
-    .now {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 220px;
-      max-width: 34%;
-    }
-    .now-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      background: var(--green);
-      color: #143206;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .now-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .now-artist { font-size: 12px; color: var(--muted); }
-    .controls { display: flex; align-items: center; gap: 10px; }
-    .round {
-      width: 38px;
-      height: 38px;
-      border: 0;
-      border-radius: 999px;
-      background: var(--btn);
-      color: #222;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-    }
-    .round.play { width: 46px; height: 46px; }
-    .tools { margin-left: auto; display: flex; align-items: center; gap: 12px; color: var(--muted); }
-    .vol { width: 90px; accent-color: var(--green); }
-    .time { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 92px; text-align: right; }
-    .toast {
-      display: none;
-      position: fixed;
-      top: 68px;
-      left: 74px;
-      right: 16px;
-      z-index: 30;
-      background: #3d4048;
-      border-radius: 10px;
-      padding: 10px 12px;
-      color: #fff;
-    }
-    .toast.visible { display: block; }
-    .bar { height: 8px; background: #23252a; border-radius: 999px; overflow: hidden; margin-top: 8px; }
-    .bar-fill { height: 100%; width: 0; background: var(--orange); }
-    .toast-label { font-size: 13px; color: #ddd; }
-    input[type=file] { display: none; }
-    svg { display: block; }
+  <style>${HOST_PAGE_CSS}
   </style>
 </head>
 <body data-view="home">
   <div class="app">
-    <aside class="sidebar">
-      <button class="app-logo" id="about-btn" type="button">${faviconMark(40)}<span class="nav-label">About</span></button>
-      <button class="nav active" data-view="home">${iconHome()}<span class="nav-label">Home</span></button>
-      <button class="nav" data-view="photos">${iconImage()}<span class="nav-label">Photos</span></button>
-      <button class="nav" data-view="videos">${iconVideo()}<span class="nav-label">Videos</span></button>
-      <button class="nav" data-view="music">${iconMusic()}<span class="nav-label">Music</span></button>
-      <button class="nav" data-view="documents">${iconDoc()}<span class="nav-label">Documents</span></button>
-    </aside>
-    <section class="main">
-      <header class="toolbar home-bar">
-        <span class="spacer"></span>
-        <button class="icon-btn" id="copy-link" title="Copy link">${iconLink()}</button>
-        <button class="icon-btn power-btn" title="Quit">${iconPower()}</button>
+    <nav class="sidebar" aria-label="Sections">
+      <button class="nav app-logo" id="about-btn" type="button" aria-haspopup="dialog">${faviconMark(32)}<span>Music Player</span></button>
+      <button class="nav active" data-view="home" type="button" aria-current="page">${iconHome()}<span>Home</span></button>
+      <button class="nav" data-view="photos" type="button">${iconImage()}<span>Photos</span></button>
+      <button class="nav" data-view="videos" type="button">${iconVideo()}<span>Videos</span></button>
+      <button class="nav" data-view="music" type="button">${iconMusic()}<span>Music</span></button>
+      <button class="nav" data-view="documents" type="button">${iconDoc()}<span>Documents</span></button>
+      <button class="nav power-btn" type="button" aria-haspopup="dialog">${iconPower()}<span>Disconnect</span></button>
+    </nav>
+    <main class="main">
+      <header class="toolbar view on-home">
+        <h1>Home</h1>
+        <button class="button" id="copy-link" type="button">${iconLink()} Copy Link</button>
       </header>
-      <header class="toolbar music-bar">
-        <button class="upload" id="upload">${iconUpload()} Upload Music</button>
-        <button class="icon-btn" id="download" title="Download selected" disabled>${iconDownload()}</button>
-        <button class="icon-btn" id="refresh" title="Refresh">${iconRefresh()}</button>
-        <button class="icon-btn" id="remove" title="Delete selected" disabled>${iconTrash()}</button>
-        <span class="spacer"></span>
-        <span class="pill">Music</span>
-        <span class="spacer"></span>
-        <button class="icon-btn" title="Files">${iconGrid()}</button>
-        <button class="icon-btn power-btn" title="Quit">${iconPower()}</button>
+      <header class="toolbar view on-music">
+        <h1>Music</h1>
+        <button class="icon-btn" id="refresh" type="button" title="Refresh" aria-label="Refresh">${iconRefresh()}</button>
+        <button class="icon-btn" id="download" type="button" title="Download selected" aria-label="Download selected" disabled>${iconDownload()}</button>
+        <button class="icon-btn" id="remove" type="button" title="Delete selected" aria-label="Delete selected" disabled>${iconTrash()}</button>
+        <button class="button primary" id="upload" type="button">${iconUpload()} Upload Music</button>
         <input id="file" type="file" accept="audio/mpeg,.mp3" multiple />
         <input id="home-file" type="file" multiple />
       </header>
-      <header class="toolbar documents-bar">
-        <button class="upload" id="doc-upload">${iconUpload()} Upload files</button>
-        <button class="icon-btn" id="doc-download" title="Download selected" disabled>${iconDownload()}</button>
-        <button class="icon-btn" id="doc-refresh" title="Refresh">${iconRefresh()}</button>
-        <button class="icon-btn" id="doc-remove" title="Delete selected" disabled>${iconTrash()}</button>
-        <span class="spacer"></span>
-        <span class="pill">Documents</span>
-        <span class="spacer"></span>
-        <button class="icon-btn power-btn" title="Quit">${iconPower()}</button>
+      <header class="toolbar view on-documents">
+        <h1>Documents</h1>
+        <button class="icon-btn" id="doc-refresh" type="button" title="Refresh" aria-label="Refresh">${iconRefresh()}</button>
+        <button class="icon-btn" id="doc-download" type="button" title="Download selected" aria-label="Download selected" disabled>${iconDownload()}</button>
+        <button class="icon-btn" id="doc-remove" type="button" title="Delete selected" aria-label="Delete selected" disabled>${iconTrash()}</button>
+        <button class="button primary" id="doc-upload" type="button">${iconUpload()} Upload Files</button>
         <input id="doc-file" type="file" multiple />
       </header>
-      <header class="toolbar photos-bar">
-        <button class="icon-btn" id="photo-download" title="Download selected" disabled>${iconDownload()}</button>
-        <button class="icon-btn" id="photo-refresh" title="Refresh">${iconRefresh()}</button>
-        <button class="icon-btn" id="photo-remove" title="Delete selected" disabled>${iconTrash()}</button>
-        <span class="spacer"></span>
-        <div class="seg">
+      <header class="toolbar view on-photos on-videos">
+        <h1 id="gallery-title">Photos</h1>
+        <div class="seg" role="group" aria-label="Source">
           <button type="button" id="photos-tab-camera">Camera</button>
           <button type="button" id="photos-tab-gallery" class="on">Gallery</button>
         </div>
-        <span class="spacer"></span>
-        <button class="icon-btn power-btn" title="Quit">${iconPower()}</button>
+        <button class="icon-btn" id="photo-refresh" type="button" title="Refresh" aria-label="Refresh">${iconRefresh()}</button>
+        <button class="icon-btn" id="photo-download" type="button" title="Download selected" aria-label="Download selected" disabled>${iconDownload()}</button>
+        <button class="icon-btn" id="photo-remove" type="button" title="Delete selected" aria-label="Delete selected" disabled>${iconTrash()}</button>
       </header>
-      <div class="toast" id="progress-wrap">
-        <div class="toast-label" id="progress-label">Uploading…</div>
-        <div class="bar"><div class="bar-fill" id="progress-fill"></div></div>
-      </div>
-      <div class="home-content">
-        <div class="phone" id="dropzone">
-          <div class="phone-screen" id="phone-screen">
-            <div class="phone-file"></div>
-            <div class="phone-cursor"></div>
-            <div class="phone-copy">Drop MP3s or files to transfer</div>
-          </div>
+      <div class="home-content view on-home">
+        <div class="drop" id="dropzone">
+          <div class="drop-icon">${iconUpload(48)}</div>
+          <h2>Drop Files Here</h2>
+          <p>MP3s go to Music. Everything else goes to Documents.</p>
+          <button class="button primary" id="choose-files" type="button">Choose Files…</button>
         </div>
-        <div class="home-info">
-          <h1 id="device-name">iPhone</h1>
-          <div class="home-os" id="device-os">iOS</div>
-          <div class="cats">
-            <button class="cat" data-view="photos"><div class="cat-icon cat-photos">${iconImage()}</div><div class="cat-count" id="count-photos">0</div></button>
-            <button class="cat" data-view="videos"><div class="cat-icon cat-videos">${iconVideo()}</div><div class="cat-count" id="count-videos">0</div></button>
-            <button class="cat" data-view="music"><div class="cat-icon cat-music">${iconMusic()}</div><div class="cat-count" id="count-music">0</div></button>
-            <button class="cat" data-view="documents"><div class="cat-icon cat-documents">${iconDoc()}</div><div class="cat-count" id="count-documents">0</div></button>
+        <div class="device">
+          <div class="group device-card">
+            <h2 id="device-name">iPhone</h2>
+            <div class="home-os" id="device-os">iOS</div>
+            <div class="storage" aria-hidden="true"><div class="storage-fill" id="storage-fill"></div></div>
+            <div class="storage-label" id="storage-label">Storage: —</div>
           </div>
-          <div class="storage">
-            <div class="storage-fill" id="storage-fill"></div>
-            <div class="storage-label" id="storage-label">Internal Storage: —</div>
+          <div class="group">
+            <button class="cat" data-view="photos" type="button">${iconImage()}<span>Photos</span><span class="cat-count" id="count-photos">0</span></button>
+            <button class="cat" data-view="videos" type="button">${iconVideo()}<span>Videos</span><span class="cat-count" id="count-videos">0</span></button>
+            <button class="cat" data-view="music" type="button">${iconMusic()}<span>Music</span><span class="cat-count" id="count-music">0</span></button>
+            <button class="cat" data-view="documents" type="button">${iconDoc()}<span>Documents</span><span class="cat-count" id="count-documents">0</span></button>
           </div>
         </div>
       </div>
-      <div class="photos-content" id="photos-content">
+      <div class="photos-content view on-photos on-videos" id="photos-content">
         <div class="album-list" id="album-list"></div>
         <div class="photo-grid-wrap" id="photo-grid">
           <div class="photos-empty">Loading photos…</div>
         </div>
       </div>
-      <div class="content documents-content">
+      <div class="content view on-documents">
         <table>
           <thead>
             <tr>
-              <th class="check"><input id="doc-select-all" type="checkbox" /></th>
+              <th class="check"><input id="doc-select-all" type="checkbox" aria-label="Select all" /></th>
               <th>Name</th>
-              <th>Format</th>
+              <th class="extra">Format</th>
               <th>Size</th>
             </tr>
           </thead>
           <tbody id="doc-rows"></tbody>
         </table>
-        <div class="empty" id="doc-empty" hidden>No documents on this phone yet.</div>
+        <div class="empty" id="doc-empty" hidden>No documents yet. Upload files to keep them on the phone.</div>
       </div>
-      <div class="content music-content">
+      <div class="content view on-music">
         <table>
           <thead>
             <tr>
-              <th class="check"><input id="select-all" type="checkbox" /></th>
-              <th>Music Name</th>
-              <th>Artist</th>
+              <th class="check"><input id="select-all" type="checkbox" aria-label="Select all" /></th>
+              <th>Name</th>
+              <th class="extra">Artist</th>
               <th>Duration</th>
-              <th>Format</th>
-              <th>Size</th>
+              <th class="extra">Format</th>
+              <th class="extra">Size</th>
             </tr>
           </thead>
           <tbody id="tracks"></tbody>
         </table>
-        <div class="empty" id="empty" hidden>No MP3s in the library yet.</div>
+        <div class="empty" id="empty" hidden>No songs yet. Upload MP3s to add them to the phone.</div>
       </div>
-      <footer class="player">
+      <footer class="player view on-music">
         <div class="now">
           <div class="now-icon">${iconMusic()}</div>
-          <div>
-            <div class="now-title" id="now-title">Nothing playing</div>
-            <div class="now-artist" id="now-artist">Unknown</div>
+          <div class="now-text">
+            <div class="now-title" id="now-title">Nothing Playing</div>
+            <div class="now-artist" id="now-artist"></div>
           </div>
         </div>
         <div class="controls">
-          <button class="round" id="prev" title="Previous">${iconPrev()}</button>
-          <button class="round play" id="play" title="Play">${iconPlay()}</button>
-          <button class="round" id="next" title="Next">${iconNext()}</button>
+          <button class="round" id="prev" type="button" title="Previous" aria-label="Previous">${iconPrev()}</button>
+          <button class="round play" id="play" type="button" title="Play" aria-label="Play">${iconPlay()}</button>
+          <button class="round" id="next" type="button" title="Next" aria-label="Next">${iconNext()}</button>
         </div>
         <div class="tools">
-          <span>${iconVolume()}</span>
-          <input class="vol" id="volume" type="range" min="0" max="1" step="0.01" value="1" />
-          <button class="icon-btn" id="loop" title="Repeat">${iconRepeat()}</button>
           <div class="time" id="time">00:00 / 00:00</div>
+          <button class="icon-btn" id="loop" type="button" title="Repeat this track" aria-label="Repeat this track" aria-pressed="false">${iconRepeat()}</button>
+          ${iconVolume()}
+          <input class="vol" id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" />
         </div>
       </footer>
-    </section>
+    </main>
   </div>
-  <div class="gone" id="gone">
-    <div class="gone-card">
-      <h2>Sharing stopped</h2>
+  <div class="notices">
+    <div class="toast" id="progress-wrap">
+      <div id="progress-label">Uploading…</div>
+      <div class="bar"><div class="bar-fill" id="progress-fill"></div></div>
+    </div>
+    <div class="toast" id="notice" role="status"></div>
+  </div>
+  <div class="gone" id="gone" role="alert">
+    <div>
+      <h2>Sharing Stopped</h2>
       <p>The phone stopped sharing. This page is no longer connected.</p>
     </div>
   </div>
-  <div class="lightbox" id="lightbox">
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Preview">
     <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Close">&times;</button>
     <img id="lightbox-img" alt="" />
     <video id="lightbox-video" controls playsinline preload="metadata"></video>
   </div>
   <div class="modal-backdrop" id="quit-modal">
-    <div class="quit-box" role="dialog" aria-labelledby="quit-title">
-      <button class="modal-close" id="quit-close" type="button" aria-label="Close">&times;</button>
-      <h2 id="quit-title">Quit</h2>
-      <p>Do you really want to quit and close this page?</p>
-      <div class="quit-actions">
-        <button type="button" class="quit-cancel" id="quit-cancel">Cancel</button>
-        <button type="button" class="quit-confirm" id="quit-confirm">Confirm</button>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="quit-title">
+      <h2 id="quit-title">Disconnect This Computer?</h2>
+      <p>Reload the page to connect again.</p>
+      <div class="modal-actions">
+        <button type="button" class="button" id="quit-cancel">Cancel</button>
+        <button type="button" class="button destructive" id="quit-confirm">Disconnect</button>
       </div>
     </div>
   </div>
   <div class="modal-backdrop" id="about-modal">
-    <div class="modal" role="dialog" aria-labelledby="about-title">
-      <button class="modal-close" id="about-close" type="button" aria-label="Close">&times;</button>
-      <div class="modal-logo">${faviconMark(96)}</div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="about-title">
+      <div class="modal-logo">${faviconMark(72)}</div>
       <h2 id="about-title">Music Player</h2>
-      <p>Version 1.0.0<br/>LAN transfer for this phone<br/>Copyright &copy; 2026</p>
+      <p>Version ${getAppInfo().version}<br/>LAN transfer for this phone</p>
+      <div class="modal-actions">
+        <button type="button" class="button" id="about-close">Close</button>
+      </div>
     </div>
   </div>
   <script>
@@ -1026,6 +381,21 @@ export function hostPageHtml(pin: string, access = ''): string {
       if (heartbeatMisses >= 2) kickOut();
     }
 
+    var noticeEl = document.getElementById('notice');
+    var noticeTimer = null;
+    function notify(message) {
+      noticeEl.textContent = message;
+      noticeEl.classList.add('visible');
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(function () { noticeEl.classList.remove('visible'); }, 6000);
+    }
+
+    function setPlayIcon(playing) {
+      playBtn.innerHTML = playing ? ${JSON.stringify(iconPause())} : ${JSON.stringify(iconPlay())};
+      playBtn.title = playing ? 'Pause' : 'Play';
+      playBtn.setAttribute('aria-label', playBtn.title);
+    }
+
     function gallery() {
       return galleries[galleryKind];
     }
@@ -1046,11 +416,15 @@ export function hostPageHtml(pin: string, access = ''): string {
     function showView(view) {
       document.body.setAttribute('data-view', view);
       document.querySelectorAll('.nav').forEach(function (el) {
-        el.classList.toggle('active', el.getAttribute('data-view') === view);
+        var current = el.getAttribute('data-view') === view;
+        el.classList.toggle('active', current);
+        if (current) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
       });
       if (view === 'photos' || view === 'videos') {
         if (galleryKind !== view) closeLightbox();
         galleryKind = view;
+        document.getElementById('gallery-title').textContent = view === 'videos' ? 'Videos' : 'Photos';
         applyGalleryModeUi();
         loadGallery(false);
         return;
@@ -1108,6 +482,8 @@ export function hostPageHtml(pin: string, access = ''): string {
       photosContent.classList.toggle('camera-mode', mode === 'camera');
       document.getElementById('photos-tab-camera').classList.toggle('on', mode === 'camera');
       document.getElementById('photos-tab-gallery').classList.toggle('on', mode === 'gallery');
+      document.getElementById('photos-tab-camera').setAttribute('aria-pressed', String(mode === 'camera'));
+      document.getElementById('photos-tab-gallery').setAttribute('aria-pressed', String(mode === 'gallery'));
     }
 
     function setPhotosMode(mode) {
@@ -1160,11 +536,11 @@ export function hostPageHtml(pin: string, access = ''): string {
       }
       var html = '';
       groupPhotosByDate(state.assets).forEach(function (group) {
-        html += '<div class="date-row"><input type="checkbox" class="date-check" data-date="' + escapeHtml(group.key) + '" /><span>' + escapeHtml(group.key) + '</span></div>';
+        html += '<div class="date-row"><input type="checkbox" class="date-check" aria-label="Select all from ' + escapeHtml(group.key) + '" data-date="' + escapeHtml(group.key) + '" /><span>' + escapeHtml(group.key) + '</span></div>';
         html += '<div class="thumbs" data-date="' + escapeHtml(group.key) + '">';
         group.assets.forEach(function (asset) {
-          html += '<div class="thumb" data-id="' + escapeHtml(asset.id) + '">';
-          html += '<input type="checkbox" class="thumb-check" value="' + escapeHtml(asset.id) + '" />';
+          html += '<div class="thumb" tabindex="0" role="button" aria-label="Open ' + mediaNoun(false) + '" data-id="' + escapeHtml(asset.id) + '">';
+          html += '<input type="checkbox" class="thumb-check" aria-label="Select ' + mediaNoun(false) + '" value="' + escapeHtml(asset.id) + '" />';
           html += '<img src="' + mediaThumbUrl(asset.id) + '" alt="" />';
           if (galleryKind === 'videos') {
             html += '<span class="thumb-play">' + formatTime(asset.duration) + '</span>';
@@ -1251,8 +627,8 @@ export function hostPageHtml(pin: string, access = ''): string {
 
     function formatGb(bytes) {
       var gb = bytes / (1024 * 1024 * 1024);
-      if (!isFinite(gb) || gb < 0) return '0.00GB';
-      return (gb >= 100 ? gb.toFixed(1) : gb.toFixed(2)) + 'GB';
+      if (!isFinite(gb) || gb < 0) return '0 GB';
+      return (gb >= 100 ? gb.toFixed(1) : gb.toFixed(2)) + ' GB';
     }
 
     async function loadDevice() {
@@ -1270,7 +646,7 @@ export function hostPageHtml(pin: string, access = ''): string {
       var pct = total > 0 ? Math.min(100, (used / total) * 100) : 0;
       document.getElementById('storage-fill').style.width = pct + '%';
       document.getElementById('storage-label').textContent =
-        'Internal Storage: ' + formatGb(used) + ' / ' + formatGb(total);
+        formatGb(used) + ' of ' + formatGb(total) + ' used';
     }
 
     function isMp3File(file) {
@@ -1286,8 +662,8 @@ export function hostPageHtml(pin: string, access = ''): string {
     }
 
     function formatSize(bytes) {
-      if (!bytes) return '0.00MB';
-      return (bytes / (1024 * 1024)).toFixed(2) + 'MB';
+      if (!bytes) return '0 MB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
     function formatTime(seconds) {
@@ -1335,13 +711,13 @@ export function hostPageHtml(pin: string, access = ''): string {
       empty.hidden = true;
       body.innerHTML = tracks.map(function (track, index) {
         var playing = index === currentIndex ? ' playing' : '';
-        return '<tr class="track-row' + playing + '" data-index="' + index + '">' +
-          '<td class="check"><input class="row-check" type="checkbox" value="' + escapeHtml(track.filename) + '" /></td>' +
+        return '<tr class="track-row' + playing + '" data-index="' + index + '" tabindex="0">' +
+          '<td class="check"><input class="row-check" type="checkbox" aria-label="Select ' + escapeHtml(track.title || track.filename) + '" value="' + escapeHtml(track.filename) + '" /></td>' +
           '<td class="name">' + escapeHtml(track.title || track.filename) + '</td>' +
-          '<td>' + escapeHtml(track.artist || 'Unknown') + '</td>' +
+          '<td class="extra">' + escapeHtml(track.artist || '—') + '</td>' +
           '<td>' + (track.duration ? formatTime(track.duration) : '') + '</td>' +
-          '<td>' + escapeHtml(track.format || 'mp3') + '</td>' +
-          '<td>' + formatSize(track.size) + '</td>' +
+          '<td class="extra">' + escapeHtml(track.format || 'mp3') + '</td>' +
+          '<td class="extra">' + formatSize(track.size) + '</td>' +
           '</tr>';
       }).join('');
       updateSelection();
@@ -1349,8 +725,8 @@ export function hostPageHtml(pin: string, access = ''): string {
 
     function setNowPlaying() {
       var track = tracks[currentIndex];
-      document.getElementById('now-title').textContent = track ? (track.title || track.filename) : 'Nothing playing';
-      document.getElementById('now-artist').textContent = track ? (track.artist || 'Unknown') : 'Unknown';
+      document.getElementById('now-title').textContent = track ? (track.title || track.filename) : 'Nothing Playing';
+      document.getElementById('now-artist').textContent = track ? (track.artist || 'Unknown artist') : '';
       Array.from(document.querySelectorAll('.track-row')).forEach(function (row) {
         row.classList.toggle('playing', Number(row.getAttribute('data-index')) === currentIndex);
       });
@@ -1361,7 +737,7 @@ export function hostPageHtml(pin: string, access = ''): string {
       currentIndex = index;
       audio.src = fileUrl(tracks[index].filename, false);
       audio.play();
-      playBtn.innerHTML = ${JSON.stringify(iconPause())};
+      setPlayIcon(true);
       setNowPlaying();
     }
 
@@ -1409,9 +785,9 @@ export function hostPageHtml(pin: string, access = ''): string {
       empty.hidden = true;
       body.innerHTML = documents.map(function (file) {
         return '<tr>' +
-          '<td class="check"><input class="doc-check" type="checkbox" value="' + escapeHtml(file.filename) + '" /></td>' +
+          '<td class="check"><input class="doc-check" type="checkbox" aria-label="Select ' + escapeHtml(file.filename) + '" value="' + escapeHtml(file.filename) + '" /></td>' +
           '<td class="name">' + escapeHtml(file.filename) + '</td>' +
-          '<td>' + escapeHtml(fileExt(file.filename) || 'file') + '</td>' +
+          '<td class="extra">' + escapeHtml(fileExt(file.filename) || 'file') + '</td>' +
           '<td>' + formatSize(file.size) + '</td>' +
           '</tr>';
       }).join('');
@@ -1472,7 +848,7 @@ export function hostPageHtml(pin: string, access = ''): string {
         return { file: file, path: '/documents/upload' };
       }));
       if (!queue.length) {
-        alert(kind === 'music' ? 'Choose MP3 files.' : 'Drop MP3s or other files to transfer.');
+        notify(kind === 'music' ? 'Choose MP3 files.' : 'Drop MP3s or other files to transfer.');
         return;
       }
       uploadButton.disabled = true;
@@ -1487,11 +863,10 @@ export function hostPageHtml(pin: string, access = ''): string {
           uploaded += 1;
           setProgress(true, 'Uploaded ' + (i + 1) + ' of ' + queue.length, (i + 1) / queue.length);
         }
-        setProgress(true, 'Upload complete', 1);
         var parts = [];
         if (split.musicFiles.length) parts.push(split.musicFiles.length === 1 ? '1 MP3' : split.musicFiles.length + ' MP3s');
         if (split.docFiles.length) parts.push(split.docFiles.length === 1 ? '1 file' : split.docFiles.length + ' files');
-        alert('Upload complete. ' + parts.join(' and ') + ' saved on the phone.');
+        notify('Upload complete. ' + parts.join(' and ') + ' saved on the phone.');
         fileInput.value = '';
         homeFileInput.value = '';
         docFileInput.value = '';
@@ -1499,7 +874,7 @@ export function hostPageHtml(pin: string, access = ''): string {
         await loadDocuments();
         await loadDevice();
       } catch (error) {
-        alert(error.message || 'Upload failed');
+        notify(error.message || 'Upload failed');
       } finally {
         try {
           await fetch('/api/upload-batch-complete?' + authQ() + '&fail=' + (queue.length - uploaded), {
@@ -1509,7 +884,7 @@ export function hostPageHtml(pin: string, access = ''): string {
         } catch (e) {}
         uploadButton.disabled = false;
         docUploadButton.disabled = false;
-        setTimeout(function () { setProgress(false, '', 0); }, 1200);
+        setProgress(false, '', 0);
       }
     }
 
@@ -1587,7 +962,7 @@ export function hostPageHtml(pin: string, access = ''): string {
         body: JSON.stringify({ ids: ids })
       });
       if (!res.ok) {
-        alert(res.status === 403
+        notify(res.status === 403
           ? 'Allow Photos access on the phone, then try again.'
           : 'Could not delete ' + noun + '. Keep the app open and confirm on the phone.');
         return;
@@ -1595,7 +970,7 @@ export function hostPageHtml(pin: string, access = ''): string {
       var data = {};
       try { data = await res.json(); } catch (e) {}
       if (!data.ok) {
-        alert('Deletion was cancelled on the phone.');
+        notify('Deletion was cancelled on the phone.');
       }
       closeLightbox();
       await loadGallery(true);
@@ -1605,9 +980,9 @@ export function hostPageHtml(pin: string, access = ''): string {
     document.querySelectorAll('.power-btn').forEach(function (el) {
       el.addEventListener('click', function () {
         quitModal.classList.add('open');
+        document.getElementById('quit-cancel').focus();
       });
     });
-    document.getElementById('quit-close').addEventListener('click', closeQuit);
     document.getElementById('quit-cancel').addEventListener('click', closeQuit);
     quitModal.addEventListener('click', function (event) {
       if (event.target === quitModal) closeQuit();
@@ -1623,12 +998,19 @@ export function hostPageHtml(pin: string, access = ''): string {
     document.getElementById('copy-link').addEventListener('click', async function () {
       try {
         await navigator.clipboard.writeText(location.href);
-        alert('Link copied');
+        notify('Link copied');
       } catch (e) {
-        alert(location.href);
+        // Browsers only offer the clipboard API on HTTPS, and this page is plain HTTP on the LAN.
+        var field = document.createElement('textarea');
+        field.value = location.href;
+        document.body.appendChild(field);
+        field.select();
+        var copied = document.execCommand('copy');
+        field.remove();
+        notify(copied ? 'Link copied' : 'Copy this link: ' + location.href);
       }
     });
-    document.querySelectorAll('.nav, .cat').forEach(function (el) {
+    document.querySelectorAll('.nav[data-view], .cat').forEach(function (el) {
       el.addEventListener('click', function () {
         showView(el.getAttribute('data-view'));
       });
@@ -1637,6 +1019,7 @@ export function hostPageHtml(pin: string, access = ''): string {
     function closeAbout() { aboutModal.classList.remove('open'); }
     document.getElementById('about-btn').addEventListener('click', function () {
       aboutModal.classList.add('open');
+      document.getElementById('about-close').focus();
     });
     document.getElementById('about-close').addEventListener('click', closeAbout);
     aboutModal.addEventListener('click', function (event) {
@@ -1648,22 +1031,24 @@ export function hostPageHtml(pin: string, access = ''): string {
         closeQuit();
         closeAbout();
       }
+      // Rows and thumbnails open with Return, like a click.
+      if (event.key === 'Enter' && event.target.matches('.track-row, .thumb')) event.target.click();
     });
-    var phoneScreen = document.getElementById('phone-screen');
-    phoneScreen.addEventListener('click', function () { homeFileInput.click(); });
+    var dropzone = document.getElementById('dropzone');
+    dropzone.addEventListener('click', function () { homeFileInput.click(); });
     ['dragenter', 'dragover'].forEach(function (name) {
-      phoneScreen.addEventListener(name, function (event) {
+      dropzone.addEventListener(name, function (event) {
         event.preventDefault();
-        phoneScreen.classList.add('drag');
+        dropzone.classList.add('drag');
       });
     });
     ['dragleave', 'drop'].forEach(function (name) {
-      phoneScreen.addEventListener(name, function (event) {
+      dropzone.addEventListener(name, function (event) {
         event.preventDefault();
-        phoneScreen.classList.remove('drag');
+        dropzone.classList.remove('drag');
       });
     });
-    phoneScreen.addEventListener('drop', function (event) {
+    dropzone.addEventListener('drop', function (event) {
       var files = Array.from((event.dataTransfer && event.dataTransfer.files) || []);
       startUpload(files, 'auto');
     });
@@ -1707,7 +1092,7 @@ export function hostPageHtml(pin: string, access = ''): string {
       var data = {};
       try { data = await res.json(); } catch (e) {}
       if (!res.ok || !data.ok) {
-        alert('Could not delete files.');
+        notify('Could not delete files.');
         return;
       }
       await loadDocuments();
@@ -1731,14 +1116,14 @@ export function hostPageHtml(pin: string, access = ''): string {
       var data = {};
       try { data = await res.json(); } catch (e) {}
       if (!res.ok || !data.ok) {
-        alert('Could not delete tracks.');
+        notify('Could not delete tracks.');
         return;
       }
       if (currentIndex >= 0 && names.indexOf(tracks[currentIndex].filename) !== -1) {
         audio.pause();
         audio.removeAttribute('src');
         currentIndex = -1;
-        playBtn.innerHTML = ${JSON.stringify(iconPlay())};
+        setPlayIcon(false);
       }
       await loadTracks();
     });
@@ -1749,10 +1134,10 @@ export function hostPageHtml(pin: string, access = ''): string {
       }
       if (audio.paused) {
         audio.play();
-        playBtn.innerHTML = ${JSON.stringify(iconPause())};
+        setPlayIcon(true);
       } else {
         audio.pause();
-        playBtn.innerHTML = ${JSON.stringify(iconPlay())};
+        setPlayIcon(false);
       }
     });
     document.getElementById('prev').addEventListener('click', function () {
@@ -1766,7 +1151,7 @@ export function hostPageHtml(pin: string, access = ''): string {
     loopBtn.addEventListener('click', function () {
       looping = !looping;
       audio.loop = looping;
-      loopBtn.style.color = looping ? '#86c445' : '';
+      loopBtn.setAttribute('aria-pressed', String(looping));
     });
     document.getElementById('volume').addEventListener('input', function (event) {
       audio.volume = Number(event.target.value);
@@ -1805,8 +1190,8 @@ function iconMusic(): string {
 function iconDoc(): string {
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v6h6"/></svg>`;
 }
-function iconUpload(): string {
-  return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V6"/><path d="m7 10 5-5 5 5"/></svg>`;
+function iconUpload(size = 16): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V6"/><path d="m7 10 5-5 5 5"/></svg>`;
 }
 function iconDownload(): string {
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v8"/><path d="m8.5 12.5 3.5 3.5 3.5-3.5"/></svg>`;
@@ -1816,9 +1201,6 @@ function iconRefresh(): string {
 }
 function iconTrash(): string {
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 13h8l1-13"/></svg>`;
-}
-function iconGrid(): string {
-  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`;
 }
 function iconPower(): string {
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v8"/><path d="M7 6.5a7 7 0 1 0 10 0"/></svg>`;
@@ -1839,5 +1221,5 @@ function iconVolume(): string {
   return `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9.5a4 4 0 0 1 0 5"/></svg>`;
 }
 function iconRepeat(): string {
-  return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3h4v4"/><path d="M21 7 8 20"/><path d="M7 21H3v-4"/><path d="M3 17 16 4"/></svg>`;
+  return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>`;
 }

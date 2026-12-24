@@ -17,33 +17,34 @@ export type NowPlayingWidgetProps = {
 
 const NowPlayingView = (props: NowPlayingWidgetProps, environment: WidgetEnvironment) => {
   'widget';
+  const dark = environment.colorScheme === 'dark';
   const small = environment.widgetFamily === 'systemSmall';
   return (
     <ZStack
       alignment="leading"
-      modifiers={[containerBackground('#2c2e33', 'widget'), clipShape('containerRelativeShape')]}>
+      modifiers={[containerBackground(dark ? '#1c1c1e' : '#ffffff', 'widget'), clipShape('containerRelativeShape')]}>
       <VStack
         alignment="leading"
         spacing={small ? 4 : 8}
         modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' }), padding({ all: 16 })]}>
-        <Text modifiers={[font({ weight: 'medium', size: 12 }), foregroundStyle('#f08a24')]}>
+        <Text modifiers={[font({ weight: 'medium', size: 12 }), foregroundStyle(dark ? '#3f9eff' : '#0062ce')]}>
           Music Player
         </Text>
         <Spacer />
         <Text
           modifiers={[
             font({ weight: 'bold', size: small ? 16 : 20 }),
-            foregroundStyle('#f3f4f6'),
+            foregroundStyle(dark ? '#ffffff' : '#000000'),
           ]}>
           {props.title}
         </Text>
         {!small ? (
-          <Text modifiers={[font({ weight: 'medium', size: 13 }), foregroundStyle('#a7abb3')]}>
+          <Text modifiers={[font({ weight: 'medium', size: 13 }), foregroundStyle(dark ? '#a1a1a8' : '#6a6a70')]}>
             {props.artist}
           </Text>
         ) : null}
         <HStack>
-          <Text modifiers={[font({ weight: 'medium', size: 12 }), foregroundStyle('#86c445')]}>
+          <Text modifiers={[font({ weight: 'medium', size: 12 }), foregroundStyle(dark ? '#a1a1a8' : '#6a6a70')]}>
             {props.status}
           </Text>
         </HStack>

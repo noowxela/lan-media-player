@@ -1,26 +1,48 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
+/**
+ * Colors are named by role, following Apple's semantic names, with a light and a dark value each.
+ * Every text color reaches 4.5:1 on `background` and `surface`; white reaches 4.5:1 on the `*Fill` colors.
+ * `accent` is the blue of the app icon and the only brand color: use it for actions and the current selection.
+ */
 export const Colors = {
   light: {
+    /** Primary text. */
     text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    textSecondary: '#6a6a70',
+    /** Screen background behind grouped sections. */
+    background: '#f2f2f7',
+    /** Section and row background. */
+    surface: '#ffffff',
+    surfacePressed: '#e5e5ea',
+    separator: '#d1d1d6',
+    /** Neutral control background: secondary buttons, segmented control track, unselected chips. */
+    fill: '#e6e6eb',
+    segmentSelected: '#ffffff',
+    accent: '#0062ce',
+    accentFill: '#0071ec',
+    destructive: '#c9201a',
+    destructiveFill: '#de332a',
+    successFill: '#1f7a35',
+    neutralFill: '#636366',
   },
   dark: {
     text: '#ffffff',
+    textSecondary: '#a1a1a8',
     background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    surface: '#1c1c1e',
+    surfacePressed: '#2c2c2e',
+    separator: '#38383a',
+    fill: '#2c2c2e',
+    segmentSelected: '#636366',
+    accent: '#3f9eff',
+    accentFill: '#0974df',
+    destructive: '#ff6961',
+    destructiveFill: '#d83b31',
+    successFill: '#1f7a35',
+    neutralFill: '#636366',
   },
 } as const;
 
@@ -61,5 +83,14 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+export const Radius = {
+  small: 8,
+  medium: 12,
+  large: 20,
+} as const;
+
+/** Smallest comfortable touch target (HIG: 44 by 44 pt). */
+export const MinTouch = 44;
+
+export const BottomTabInset = Platform.select({ ios: 50, android: 80, web: 64 }) ?? 0;
 export const MaxContentWidth = 800;
