@@ -47,3 +47,7 @@ PIN changes each time you start sharing. Home drag-and-drop sends MP3s to Music 
 ## Stack
 
 Expo SDK 57, Expo Router, `expo-audio`, `react-native-tcp-socket` (LAN HTTP), `expo-media-library` (photos and videos), `expo-widgets` (iOS Home Screen).
+
+## Design
+
+UI changes follow Apple's Human Interface Guidelines through the `apple-design` skill in [.claude/skills/apple-design](.claude/skills/apple-design/SOURCE.md). In Claude Code, ask for a design review or run `/apple-design`.
