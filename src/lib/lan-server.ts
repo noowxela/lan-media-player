@@ -740,6 +740,7 @@ async function handleRequest(request: ParsedRequest, pin: string, clientIp: stri
           'Range not satisfiable',
         );
       }
+      const part = bytes.subarray(range.start, range.end + 1);
       return httpResponse(
         206,
         'Partial Content',
@@ -751,7 +752,7 @@ async function handleRequest(request: ParsedRequest, pin: string, clientIp: stri
             ? `attachment; filename="track.mp3"; filename*=UTF-8''${encodeURIComponent(filename)}`
             : 'inline',
         },
-        bytes.subarray(range.start, range.end + 1),
+        Buffer.from(part.buffer, part.byteOffset, part.byteLength),
       );
     }
     return httpResponse(
