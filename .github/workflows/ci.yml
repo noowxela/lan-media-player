@@ -38,3 +38,8 @@ jobs:
       # JavaScript only. Native Swift modules and the widget are not compiled here.
       - name: Bundle for iOS
         run: npx expo export --platform ios --output-dir dist
+
+      # Web export of the same JS. The verification skill drives this build in a browser,
+      # so a web bundle break would make UI verification impossible.
+      - name: Bundle for web
+        run: npx expo export --platform web --output-dir dist-web
